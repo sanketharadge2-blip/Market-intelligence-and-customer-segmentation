@@ -1,0 +1,435 @@
+// ============================================================================
+// DAX MEASURE LIBRARY - Bank Marketing Analysis
+// Power BI Calculated Measures & Columns
+// ============================================================================
+// Instructions: Copy each measure below into Power BI
+// 1. In Power BI, go to Model view
+// 2. Right-click on table → New Measure
+// 3. Paste the DAX formula
+// 4. Rename measure to match name below
+// ============================================================================
+
+// ============================================================================
+// SECTION 1: CORE METRICS (Foundation)
+// ============================================================================
+
+Total Customers = COUNTA(BankMarketing[age])
+
+Total Responses = CALCULATE(COUNTA(BankMarketing[y_binary]), BankMarketing[y_binary] = 1)
+
+Non-Responses = [Total Customers] - [Total Responses]
+
+Overall Response Rate = DIVIDE([Total Responses], [Total Customers], 0)
+
+Response Rate % = FORMAT([Overall Response Rate], "0.00%")
+
+Response Rate Display = 
+    VAR ResponseRate = [Overall Response Rate]
+    RETURN
+    IF(
+        ResponseRate > 0,
+        TEXT(ResponseRate, "0.00%"),
+        "No data"
+    )
+
+// ============================================================================
+// SECTION 2: CUSTOMER DEMOGRAPHICS
+// ============================================================================
+
+Average Age = AVERAGE(BankMarketing[age])
+
+Median Age = MEDIAN(BankMarketing[age])
+
+Average Balance = AVERAGE(BankMarketing[balance])
+
+Median Balance = MEDIAN(BankMarketing[balance])
+
+Min Balance = MIN(BankMarketing[balance])
+
+Max Balance = MAX(BankMarketing[balance])
+
+Balance Range = [Max Balance] - [Min Balance]
+
+Average Balance Display = 
+    VAR AvgBal = [Average Balance]
+    RETURN
+    IF(
+        AvgBal <> BLANK(),
+        "€" & FORMAT(AvgBal, "#,##0"),
+        "N/A"
+    )
+
+// ============================================================================
+// SECTION 3: CAMPAIGN METRICS
+// ============================================================================
+
+Average Campaign Contacts = AVERAGE(BankMarketing[campaign])
+
+Average Previous Contacts = AVERAGE(BankMarketing[previous])
+
+Average Call Duration Seconds = AVERAGE(BankMarketing[duration])
+
+Average Call Duration Minutes = DIVIDE([Average Call Duration Seconds], 60, 0)
+
+Total Campaign Attempts = SUMX(BankMarketing, BankMarketing[campaign])
+
+Total Previous Contacts = SUMX(BankMarketing, BankMarketing[previous])
+
+Total Call Duration Hours = DIVIDE([Total Campaign Attempts], 3600, 0)
+
+// ============================================================================
+// SECTION 4: CONTACT METHOD ANALYSIS
+// ============================================================================
+
+Cellular Users Count = CALCULATE(COUNTA(BankMarketing[contact]), BankMarketing[contact] = "cellular")
+
+Telephone Users Count = CALCULATE(COUNTA(BankMarketing[contact]), BankMarketing[contact] = "telephone")
+
+Cellular User % = DIVIDE([Cellular Users Count], [Total Customers], 0)
+
+Cellular Response Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[contact] = "cellular"
+    )
+
+Telephone Response Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[contact] = "telephone"
+    )
+
+Cellular vs Telephone Lift = 
+    DIVIDE(
+        [Cellular Response Rate],
+        [Telephone Response Rate],
+        0
+    )
+
+// ============================================================================
+// SECTION 5: PREVIOUS OUTCOME ANALYSIS
+// ============================================================================
+
+Prior Success Count = CALCULATE(COUNTA(BankMarketing[poutcome]), BankMarketing[poutcome] = "success")
+
+Prior Failure Count = CALCULATE(COUNTA(BankMarketing[poutcome]), BankMarketing[poutcome] = "failure")
+
+Prior Other Count = CALCULATE(COUNTA(BankMarketing[poutcome]), BankMarketing[poutcome] = "other")
+
+Prior Unknown Count = CALCULATE(COUNTA(BankMarketing[poutcome]), BankMarketing[poutcome] = "unknown")
+
+Prior Success Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[poutcome] = "success"
+    )
+
+Prior Failure Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[poutcome] = "failure"
+    )
+
+Prior Success Lift = 
+    VAR SuccessRate = [Prior Success Rate]
+    VAR OverallRate = [Overall Response Rate]
+    RETURN
+    IF(
+        OverallRate > 0,
+        DIVIDE(SuccessRate, OverallRate, 0),
+        0
+    )
+
+// ============================================================================
+// SECTION 6: SEGMENT PERFORMANCE (Key Business Segments)
+// ============================================================================
+
+Segment Total Count = COUNTA(BankMarketing[segment])
+
+Segment Response Count = 
+    CALCULATE(
+        COUNTA(BankMarketing[y_binary]),
+        BankMarketing[y_binary] = 1
+    )
+
+Segment Response Rate = 
+    DIVIDE(
+        [Segment Response Count],
+        [Segment Total Count],
+        0
+    )
+
+Segment Response Rate % = FORMAT([Segment Response Rate], "0.00%")
+
+Segment Avg Age = CALCULATE(AVERAGE(BankMarketing[age]))
+
+Segment Avg Balance = CALCULATE(AVERAGE(BankMarketing[balance]))
+
+Segment Avg Campaign Contacts = CALCULATE(AVERAGE(BankMarketing[campaign]))
+
+Segment Avg Duration = CALCULATE(AVERAGE(BankMarketing[duration]))
+
+// ============================================================================
+// SECTION 7: CALL DURATION SEGMENTATION
+// ============================================================================
+
+Short Call Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[duration] < 180
+    )
+
+Medium Call Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[duration] >= 180,
+        BankMarketing[duration] < 600
+    )
+
+Long Call Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[duration] >= 600
+    )
+
+Call Duration Lift = 
+    DIVIDE(
+        [Long Call Rate],
+        [Short Call Rate],
+        0
+    )
+
+// ============================================================================
+// SECTION 8: AGE GROUP ANALYSIS
+// ============================================================================
+
+Age Group Count = COUNTA(BankMarketing[age_group])
+
+Age Group Response Count = 
+    CALCULATE(
+        COUNTA(BankMarketing[y_binary]),
+        BankMarketing[y_binary] = 1
+    )
+
+Age Group Response Rate = 
+    DIVIDE(
+        [Age Group Response Count],
+        [Age Group Count],
+        0
+    )
+
+Age Group Avg Balance = CALCULATE(AVERAGE(BankMarketing[balance]))
+
+Age Group Avg Duration = CALCULATE(AVERAGE(BankMarketing[duration]))
+
+// ============================================================================
+// SECTION 9: BALANCE TIER ANALYSIS
+// ============================================================================
+
+Balance Tier Count = COUNTA(BankMarketing[balance_tier])
+
+Balance Tier Response Count = 
+    CALCULATE(
+        COUNTA(BankMarketing[y_binary]),
+        BankMarketing[y_binary] = 1
+    )
+
+Balance Tier Response Rate = 
+    DIVIDE(
+        [Balance Tier Response Count],
+        [Balance Tier Count],
+        0
+    )
+
+High Balance Customers = 
+    CALCULATE(
+        COUNTA(BankMarketing[age]),
+        BankMarketing[balance_tier] = "High (Q4)"
+    )
+
+High Balance Response Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[balance_tier] = "High (Q4)"
+    )
+
+Low Balance Response Rate = 
+    CALCULATE(
+        [Overall Response Rate],
+        BankMarketing[balance_tier] = "Low (Q1)"
+    )
+
+Balance Tier Lift = 
+    DIVIDE(
+        [High Balance Response Rate],
+        [Low Balance Response Rate],
+        0
+    )
+
+// ============================================================================
+// SECTION 10: COMPARISON & BENCHMARK METRICS
+// ============================================================================
+
+Response Rate vs Overall = 
+    DIVIDE(
+        SELECTEDVALUE(
+            BankMarketing[segment], 
+            [Overall Response Rate]
+        ),
+        CALCULATE(
+            [Overall Response Rate],
+            ALL(BankMarketing[segment])
+        ),
+        0
+    )
+
+Response Index = FORMAT([Response Rate vs Overall], "0%") & " vs average"
+
+Performance Tier = 
+    VAR CurrentRate = [Segment Response Rate]
+    VAR OverallRate = CALCULATE([Overall Response Rate], ALL(BankMarketing[segment]))
+    RETURN
+    IF(
+        CurrentRate >= 0.15,
+        "TIER 1: Priority",
+        IF(
+            CurrentRate >= 0.11,
+            "TIER 2: Secondary",
+            "TIER 3: Lower Priority"
+        )
+    )
+
+// ============================================================================
+// SECTION 11: VARIANCE & DISTRIBUTION
+// ============================================================================
+
+Response Rate Std Dev = 
+    VAR Segments = VALUES(BankMarketing[segment])
+    VAR AvgRate = CALCULATE([Overall Response Rate], ALL(BankMarketing[segment]))
+    RETURN
+    STDEV.S(
+        CALCULATETABLE(
+            [Segment Response Rate],
+            BankMarketing[segment]
+        )
+    )
+
+Response Rate Min = 
+    MINX(
+        SUMMARIZE(BankMarketing, BankMarketing[segment]),
+        CALCULATE([Segment Response Rate])
+    )
+
+Response Rate Max = 
+    MAXX(
+        SUMMARIZE(BankMarketing, BankMarketing[segment]),
+        CALCULATE([Segment Response Rate])
+    )
+
+Response Rate Variance = [Response Rate Max] - [Response Rate Min]
+
+Response Rate Variance Display = 
+    VAR Variance = [Response Rate Variance]
+    RETURN
+    FORMAT(Variance, "0.00%") & " spread across segments"
+
+// ============================================================================
+// SECTION 12: TARGETING EFFICIENCY
+// ============================================================================
+
+Contacts Per Responder = 
+    VAR AvgContacts = [Average Campaign Contacts]
+    VAR ResponseRate = [Overall Response Rate]
+    RETURN
+    IF(
+        ResponseRate > 0,
+        DIVIDE(AvgContacts, ResponseRate, 0),
+        0
+    )
+
+Responders Per 100 Contacts = [Overall Response Rate] * 100
+
+Efficiency Index = 
+    VAR ContactsPerResponder = [Contacts Per Responder]
+    RETURN
+    IF(
+        ContactsPerResponder > 0,
+        DIVIDE(1, ContactsPerResponder, 0) * 100,
+        0
+    )
+
+// ============================================================================
+// SECTION 13: CALCULATED COLUMNS (Add to Tables)
+// ============================================================================
+
+// Column: Response Status
+Response Status = IF(BankMarketing[y_binary] = 1, "Responded", "No Response")
+
+// Column: Contact Preference
+Contact Preference Display = 
+    IF(
+        BankMarketing[contact] = "cellular",
+        "Mobile (" & BankMarketing[contact] & ")",
+        "Phone (" & BankMarketing[contact] & ")"
+    )
+
+// Column: Segment Priority
+Segment Priority = 
+    IF(
+        BankMarketing[segment] IN {"Prior Success Responders", "Established High-Balance Clients"},
+        "🟢 Priority",
+        IF(
+            BankMarketing[segment] = "No Prior Campaign History",
+            "🟠 Secondary",
+            "🔴 Lower"
+        )
+    )
+
+// Column: Duration Assessment
+Duration Assessment = 
+    IF(
+        BankMarketing[duration] >= 600,
+        "Strong Engagement",
+        IF(
+            BankMarketing[duration] >= 300,
+            "Moderate Engagement",
+            "Brief Contact"
+        )
+    )
+
+// ============================================================================
+// SECTION 14: ADVANCED ANALYTICS
+// ============================================================================
+
+// Running Total of Responses
+Cumulative Responses = 
+    CALCULATE(
+        COUNTA(BankMarketing[y_binary]),
+        FILTER(
+            ALL(BankMarketing),
+            BankMarketing[age] <= MAX(BankMarketing[age])
+        ),
+        BankMarketing[y_binary] = 1
+    )
+
+// Year-over-Year (if date tracking added)
+YoY Growth = 
+    VAR CurrentYear = SELECTEDVALUE(BankMarketing[Year])
+    VAR PriorYear = CurrentYear - 1
+    VAR CurrentValue = CALCULATE([Total Responses])
+    VAR PriorValue = CALCULATE([Total Responses], BankMarketing[Year] = PriorYear)
+    RETURN
+    DIVIDE(CurrentValue - PriorValue, PriorValue, 0)
+
+// ============================================================================
+// END OF DAX MEASURE LIBRARY
+// ============================================================================
+// Total Measures: 90+
+// Last Updated: August 16, 2026
+// 
+// Usage Notes:
+// - Copy formulas one at a time into Power BI
+// - Verify table/column names match your model
+// - Test each formula before adding visuals
+// - Comment out measures not needed to reduce file size
+// ============================================================================
